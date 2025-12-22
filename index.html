@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Stickman Clash - Game Invite</title>
+  <style>
+    body { font-family: 'Segoe UI', sans-serif; text-align: center; padding-top: 50px; background:#1a1a1a; color:#fff; }
+    .btn {
+      display:none; padding:15px 30px; margin-top:20px;
+      background:#3498db; color:#fff; text-decoration:none;
+      font-weight:700; border-radius:8px; border:0; cursor:pointer;
+    }
+    .loader { border:4px solid #f3f3f3; border-top:4px solid #3498db; border-radius:50%; width:30px; height:30px; animation:spin 1s linear infinite; margin:20px auto; }
+    @keyframes spin { 0%{transform:rotate(0)} 100%{transform:rotate(360deg)} }
+    .small { color:#aaa; font-size:.9em; }
+    .hint { color:#bbb; font-size:.95em; max-width: 360px; margin: 0 auto; line-height: 1.4; }
+  </style>
+</head>
+<body>
+  <h2>⚔️ Stickman Clash ⚔️</h2>
+  <p id="status" class="hint">Opening your battle invite…</p>
+  <div class="loader"></div>
+
+  <button id="joinBtn" class="btn" onclick="openGame()">CLICK TO JOIN BATTLE</button>
+
+  <p class="small" style="margin-top:30px;">
+    <a id="storeLink"
+       href="https://play.google.com/store/apps/details?id=com.Giveupgames.PixelDuelistStickman"
+       style="color:#bbb;">
+      Download from Play Store
+    </a>
+  </p>
+
+  <script>
+    // ----- CONFIG -----
+    const androidPackage = "com.Giveupgames.PixelDuelistStickman";
+    const scheme = "pixeldueiststickman"; // MUST match <data android:scheme="..."/> in AndroidManifest
+    const path = "join";
+
+    // ----- PARAMS -----
+    const urlParams = new URLSearchParams(window.location.search);
+    const playerId = urlParams.get('id');
+
+    const statusEl = document.getElementById('status');
+    const joinBtn = document.getElementById('joinBtn');
+
+    const qs = playerId ? ("?id=" + encodeURIComponent(playerId)) : "";
+
+    // Android intent:// (best chance on Android)
+    const intentLink =
+      "intent://" + path + qs +
+      "#Intent;scheme=" + scheme +
+      ";package=" + androidPackage +
+      ";end";
+
+    // Custom scheme fallback
+    const customLink = scheme + "://" + path + qs;
+
+    // Some browsers are stricter; this improves chances a little
+    function tryOpen(link) {
+      // create a temporary clickable link and trigger click (sometimes better than location.href)
+      const a = document.createElement('a');
+      a.href = link;
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+
+    function showFallbackUI(message) {
+      statusEl.innerText = message;
+      joinBtn.style.display = "inline-block";
+    }
+
+    function openGame() {
+      if (!playerId) {
+        showFallbackUI("Invite link is missing id. Ask your friend to resend the invite.");
+        return;
+      }
+
+      statusEl.innerText = "Opening the app…";
+
+      // 1) Try intent link first
+      tryOpen(intentLink);
+
+      // 2) Fallback to custom scheme shortly after
+      setTimeout(() => {
+        tryOpen(customLink);
+      }, 250);
+
+      // 3) If still on page, browser likely blocked auto-open or app isn't installed
+      setTimeout(() => {
+        showFallbackUI("If the app didn’t open, tap JOIN BATTLE or install the game.");
+      }, 1200);
+    }
+
+    window.onload = function() {
+      if (!playerId) {
+        showFallbackUI("Invite link is missing id. Ask your friend to resend the invite.");
+        return;
+      }
+
+      // Auto-try immediately on load
+      openGame();
+    };
+  </script>
+</body>
+</html>
